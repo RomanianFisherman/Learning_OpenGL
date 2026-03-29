@@ -1,0 +1,49 @@
+#include "Shader.h"
+
+#include <fstream>
+#include <iostream>
+
+Shader::Shader(const char* vertexPath, const char* fragmentPath) {
+	int success;
+	char infoLog[512];
+
+	GLuint vertexSh = compileShader(vertexPath, GL_VERTEX_SHADER);
+	GLuint fragSh = compileShader(fragmentPath, GL_FRAGMENT_SHADER);
+
+	ID = glCreateProgram();
+	glAttachShader(ID, vertexSh);
+	glAttachShader(ID, fragSh);
+	glLinkProgram(ID);
+
+	glGetProgramiv(ID, GL_LINK_STATUS, &success);
+	if (!success) {
+		glGetProgramInfoLog(ID, 512, NULL, infoLog);
+		std::cout << "Linking error:" << std::endl << infoLog << std::endl;
+	}
+
+	glDeleteShader(vertexSh);
+	glDeleteShader(fragSh);
+}
+
+void Shader::activate() {
+	glUseProgram(ID);
+}
+
+std::string Shader::loadShaderSrc(const char* filename) {
+	std::ifstream file;
+	std::stringstream buf;
+
+	std::string ret = "";
+
+	file.open(filename);
+
+	if (file.is_open()) {
+		buf << file.rdbuf();
+		ret = buf.str();
+	}
+	else {
+		std::cout << "Could not open " << filename << std::endl;
+	}
+	file.close();
+	return ret;
+}

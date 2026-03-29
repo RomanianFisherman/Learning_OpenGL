@@ -1,0 +1,11 @@
+﻿  camera.cpp
+D:\Test1OpenGL\Garbage\Garbage\src\IO\camera.cpp(15,9): warning C4244: '+=': conversione da 'double' a 'float'. Possibile perdita di dati.
+D:\Test1OpenGL\Garbage\Garbage\src\IO\camera.cpp(16,11): warning C4244: '+=': conversione da 'double' a 'float'. Possibile perdita di dati.
+D:\Test1OpenGL\Garbage\Garbage\src\IO\camera.cpp(49,47): warning C4244: '-=': conversione da 'double' a 'float'. Possibile perdita di dati.
+  main.cpp
+D:\Test1OpenGL\Garbage\Garbage\src\main.cpp(257,26): warning C4244: '=': conversione da 'double' a 'float'. Possibile perdita di dati.
+D:\Test1OpenGL\Garbage\Garbage\src\main.cpp(258,21): warning C4244: '=': conversione da 'double' a 'float'. Possibile perdita di dati.
+D:\Test1OpenGL\Garbage\Garbage\src\main.cpp(61,10): warning C4101: 'InfoLog': variabile locale senza riferimenti
+D:\Test1OpenGL\Garbage\Garbage\src\main.cpp(60,9): warning C4101: 'success': variabile locale senza riferimenti
+  Generazione del codice in corso...
+  Garbage.vcxproj -> D:\Test1OpenGL\Garbage\x64\Debug\Garbage.exe

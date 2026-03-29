@@ -1,0 +1,218 @@
+#define STB_IMAGE_IMPLEMENTATION
+#include <stb/stb_image.h>
+
+#define GLAD_GL_IMPLEMENTATION
+#include <glad/glad.h>
+
+#define GLFW_INCLUDE_NONE
+#include <GLFW/glfw3.h>
+
+#include <iostream>
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
+#include <iostream>
+#include <glm/glm.hpp>
+#include <fstream>
+#include <sstream>
+#include <streambuf>
+#include <string>
+#include <glm/gtc/type_ptr.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+
+#include "Shader.h"
+
+void framebuffer_size_callback(GLFWwindow* window, int w, int h);
+void processInput(GLFWwindow* window);
+
+int main()
+{
+    std::cout << "Verme !" << std::endl;
+    int nrVertexAttributes;
+    glGetIntegerv(GL_MAX_VERTEX_ATTRIBS, &nrVertexAttributes);
+    std::cout << "Maximum # of vertex attributes supported: " << nrVertexAttributes << std::endl;
+    std::cout << "Fai schifo!!" << std::endl;
+    
+    int success;
+    char InfoLog[512];
+    ////glm test
+    //glm::vec4 vec(1.0f, 0.0f, 0.0f, 1.0f);
+    ////for transformation
+    //glm::mat4 trans = glm::mat4(1.0f); //identity matrix
+    //// translation
+    //trans = glm::translate(trans, glm::vec3(1.0f, 1.0f, 0.0f));
+    ////rotation
+    //trans = glm::rotate(trans, glm::radians(90.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+    //trans = glm::scale(trans, glm::vec3(0.5f, 0.5f, 0.5f));
+
+    //vec = trans * vec;
+    //std::cout << vec.x << ' ' << vec.y << ' ' << vec.z << std::endl;
+
+    glfwInit();
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);  
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    //glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
+
+    GLFWwindow* window = glfwCreateWindow(800, 600, "Trash", NULL, NULL);
+    if (window == NULL) {
+        std::cout<< "Failed while creating GLFW window" << std::endl;
+        glfwTerminate();
+        return -1;
+    }
+    glfwMakeContextCurrent(window);
+
+    if (!gladLoadGLLoader((GLADloadproc)(glfwGetProcAddress))) {
+        std::cout << "Failed to initialize GLAD!!!" << std::endl;
+        return -1;
+    }
+
+    glViewport(0, 0, 800, 600); // first 2 parameters initialize the lower left corner of the window
+
+    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+
+
+    // SHADERS=========================================================
+    Shader shader("assets/vertex_core.glsl", "assets/fragment_core.glsl");
+    Shader shader2("assets/vertex_core.glsl", "assets/fragment_core2.glsl");
+    // vertex array, normalized device coordinates
+    
+    float vertices[] = { 
+        // positions            colors                texture coordinates  
+        -0.5f, -0.5f, 0.0f,     1.0f, 1.0f, 0.5f,     0.0f, 0.0f, //bottom left
+        -0.5f,  0.5f, 0.0f,     0.5f, 1.0f, 0.75f,    0.0f, 1.0f,   //top left
+        0.5f, -0.5f, 0.0f,      0.6f, 1.0f, 0.2f,     1.0f, 0.0f,   //bottom right
+        0.5f,  0.5f,  0.0f,     1.0f, 0.2f, 1.0f,     1.0f, 1.0f   //top right
+    };
+
+    unsigned int indices[] = {
+        0, 1, 2, //first triangle
+        3, 2, 1 //second triangle
+    };
+
+    //VAO vertex array object, VBO vertex buffer object, EBO element buffer object
+    unsigned int VAO, VBO, EBO;
+    glGenVertexArrays(1, &VAO);
+    glGenBuffers(1, &VBO);
+    glGenBuffers(1, &EBO);
+
+    //bind VAO
+    glBindVertexArray(VAO);
+
+    //bind VBO
+    glBindBuffer(GL_ARRAY_BUFFER, VBO);
+    glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
+
+    // put index array in EBO
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
+
+    // set attribute pointers
+    //positions
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)0);
+    glEnableVertexAttribArray(0);
+
+    //colors
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void *)(3 * sizeof(float))); //make understand what is position and what is a color
+    glEnableVertexAttribArray(1);
+
+    //texture coordinates
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float))); //last parameter it's the offset
+    glEnableVertexAttribArray(2);
+
+    //TEXTURES
+    unsigned int texture1;
+
+    glGenTextures(1, &texture1);
+    glBindTexture(GL_TEXTURE_2D, texture1);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+
+    //load image
+    int width, height, nChannels;
+    stbi_set_flip_vertically_on_load(true);
+    unsigned char* data = stbi_load("assets/obama10.jpg", &width, &height, &nChannels, 0);
+
+    if (data) {
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+        glGenerateMipmap(GL_TEXTURE_2D);
+    }
+    else {
+        std::cout << "Failed to load texture!" << std::endl;
+    }
+
+    stbi_image_free(data); //free the loaded image
+
+    shader.activate();
+    shader.setInt("texture1", 0);
+
+    //glm::mat4 trans = glm::mat4(1.0f); //initializes the identity matrix
+    //trans = glm::rotate(trans, glm::radians(45.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+    //shader.activate();
+    //shader.setMat4("transform", trans);
+    
+    /*glm::mat4 trans2 = glm::mat4(1.0f);
+    trans2 = glm::scale(trans2, glm::vec3(1.5f));
+    trans2 = glm::rotate(trans2, glm::radians(15.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+    shader2.activate();
+    shader2.setMat4("transform", trans);*/
+
+    //continuos loop for drawing and handling user inputs, render loop
+    while (!glfwWindowShouldClose(window)) {
+        //process input
+        processInput(window);
+        
+        //render
+        glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT);
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, texture1);
+        //rotating in time
+        /*trans = glm::rotate(trans, glm::radians((float)glfwGetTime() / 100.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+        shader.activate();
+        shader.setMat4("transform", trans);*/
+
+        // draw shapes
+        glBindVertexArray(VAO);
+        shader.activate();
+        glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, 0); //used to render primitives from array data
+
+        /*trans2 = glm::rotate(trans2, glm::radians((float)glfwGetTime() / -100.0f), glm::vec3(0.0f, 0.0f, 1.0f));
+        shader2.activate();
+        shader2.setMat4("transform", trans2);*/
+        
+        shader2.activate();
+        glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, (void*)(3 * sizeof(GLuint)));
+
+        //second triangle
+        /*glUseProgram(shaderPrograms[1]);
+        glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, (void *)(3 * sizeof(unsigned int))); */
+        //glBindVertexArray(0);
+
+        //send new frame to window
+        glfwSwapBuffers(window);
+        glfwPollEvents();
+    }
+
+    glDeleteVertexArrays(1, &VAO);
+    glDeleteBuffers(1, &VBO);
+    glDeleteBuffers(1, &EBO);
+
+    glfwTerminate();
+    return 0;
+}
+
+void framebuffer_size_callback(GLFWwindow* window, int w, int h) {
+    glViewport(560, 240, w, h);
+}
+
+void processInput(GLFWwindow* w) {
+    if (glfwGetKey(w, GLFW_KEY_ESCAPE) == GLFW_PRESS) { glfwSetWindowShouldClose(w, true); }
+}
+
